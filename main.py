@@ -18,9 +18,9 @@ app.include_router(auth_router)
 
 app.add_middleware(
         CORSMiddleware,
-        allow_headers=['*'], 
+        allow_headers=['*'],  
         allow_methods=['*'],
-        allow_origins=['*'],
+        allow_origins=['*'],  # Don't allow al origins in production
         allow_credentials=True
 )
 
