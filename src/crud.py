@@ -40,13 +40,15 @@ def create_short_url(url: str, user_id: int, session: Session):
     new_url = Urls(url=url, user_id=user_id)
     session.add(new_url)
     session.flush()
-    shortened_code = utils.base10_to_base62(new_url.id)
-    return shortened_code
+    base62_code = utils.base10_to_base62(new_url.id)
+    new_url.short_code = base62_code
+
+    return base62_code
     
 
-def get_url(url_id: int, session: Session):
+def get_url(short_code: str, session: Session):
    
-    stmt = select(Urls.url).where(Urls.id == url_id)
+    stmt = select(Urls.url).where(Urls.short_code == short_code)
     long_url = session.execute(stmt).scalar()
     return long_url
 

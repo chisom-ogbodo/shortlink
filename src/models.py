@@ -1,7 +1,7 @@
 
 import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, UniqueConstraint, func, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
@@ -24,12 +24,27 @@ class Urls(Base):
     __tablename__ = 'urls'
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='cascade'))
-    url: Mapped[str] = mapped_column(index=True, unique=True) 
+    long_url: Mapped[str] = mapped_column(index=True)
     clicks: Mapped[int] = mapped_column(server_default=text('0'))
+    short_code: Mapped[str] = mapped_column(String(10), unique=True, index=True)
     # custom_domain_name: Mapped[str |  None]
+    expires_at: Mapped[datetime.datetime | None] = mapped_column(server_default=None)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     user: Mapped['User'] = relationship(back_populates='urls')
     __table_args__ = (
-        UniqueConstraint('user_id', 'url', name='user_id_url_constraint'),
+        UniqueConstraint('user_id', 'long_url', name='user_id_long_url_constraint'),
     )
+
+class UrlClicks(Base):
+    __tablename__ = 'url_clicks'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    url_id: Mapped[int] = mapped_column(ForeignKey('urls.id', ondelete='cascade'))
+    clicked_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    ip_address: Mapped[str]
+    user_agent: Mapped[str]
+    device_type: Mapped[str]
+    os: Mapped[str]
+    os_version: Mapped[str]
+    country: Mapped[str]
+

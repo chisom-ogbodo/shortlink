@@ -7,7 +7,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import src.crud as crud
-import src.utils as utils
 from src.dependencies import get_current_user
 from src.db import get_session, redis_client
 from src.exceptions import ShortCodeDecodeError
@@ -41,10 +40,10 @@ async def retrieve_url(
     cached_url = redis_client.get(short_code)
     if cached_url: 
         return cached_url
-    url_id = utils.base62_to_base10(short_code)
-    original_url = crud.get_url(url_id, session)
-    if original_url: 
-        redis_client.setex(short_code, 3600, original_url)
-        return original_url
+    #url_id = utils.base62_to_base10(short_code)
+    long_url = crud.get_url(short_code, session)
+    if long_url: 
+        redis_client.setex(short_code, 3600, long_url)
+        return long_url
     raise HTTPException(status_code=404, detail='URL Not Found')
 
