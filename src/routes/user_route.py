@@ -4,7 +4,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-
 import src.crud as crud
 from src.dependencies import get_current_user
 from src.db import get_session

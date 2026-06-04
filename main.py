@@ -12,6 +12,12 @@ from src.auth import auth_router
 
 
 app = FastAPI()
+
+@app.get('/')
+async def health(requests: Request):
+    headers = requests.headers
+    return {'status': 'ok', 'headers': headers}
+
 app.include_router(url_router)
 app.include_router(user_router)
 app.include_router(auth_router)
@@ -20,7 +26,7 @@ app.add_middleware(
         CORSMiddleware,
         allow_headers=['*'],  
         allow_methods=['*'],
-        allow_origins=['*'],  # Don't allow al origins in production
+        allow_origins=['*'],  # Don't allow all origins in production
         allow_credentials=True
 )
 
@@ -34,8 +40,5 @@ async def add_url_decode_exception(request: Request, exc: ShortCodeDecodeError):
     )
 
 
-@app.get('/')
-async def health(requests: Request):
-    headers = requests.headers
-    return {'status': 'ok', 'headers': headers}
+
 
