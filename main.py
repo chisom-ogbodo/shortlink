@@ -1,6 +1,6 @@
 
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -10,13 +10,18 @@ from src.routes.url_route import url_router
 from src.routes.user_route import user_router
 from src.auth import auth_router
 
-
 app = FastAPI()
 
 @app.get('/')
 async def health(requests: Request):
     headers = requests.headers
     return {'status': 'ok', 'headers': headers}
+
+
+@url_router.get('/favicon.ico', include_in_schema=False)
+async def get_favicon():
+    return Response(status_code=204)
+
 
 app.include_router(url_router)
 app.include_router(user_router)
@@ -38,7 +43,6 @@ async def add_url_decode_exception(request: Request, exc: ShortCodeDecodeError):
             'msg': f'Sorry, but the url {exc.short_code} cannot be decoded'
         }
     )
-
 
 
 

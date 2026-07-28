@@ -10,17 +10,17 @@ from src.config import settings
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/auth/token')
 
-def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> str:
+def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> int:
     credential_error = HTTPException(
-        detail='Invalid credentials', 
+        detail='Invalid credentials',
         status_code=status.HTTP_401_UNAUTHORIZED,
         headers={'WWW-Authenticate': 'Bearer'}
     )
     try:
         payload = jwt.decode(token, key=settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        user_id = payload.get('sub')
+        user_id: str | None = payload.get('sub')
         if not user_id: 
             raise credential_error
     except InvalidTokenError:
         raise credential_error
-    return user_id
+    return int(user_id)

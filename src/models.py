@@ -2,11 +2,16 @@
 import datetime
 
 from pydantic import HttpUrl
-from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint, func, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint, func, inspect, text
+from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-class Base(DeclarativeBase):
-    ...
+class Base(AsyncAttrs, DeclarativeBase):
+    # model_config = ConfigDict(from_attributes=True)
+
+    def to_dict(self):
+        # Dynamically converts all mapped table columns to a dictionary
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
 class User(Base):
     __tablename__ = 'users'
@@ -26,6 +31,7 @@ class Urls(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='cascade'))
     original_url: Mapped[str] = mapped_column(index=True)
+    short_url: Mapped[str | None]
     short_code: Mapped[str | None] = mapped_column(String(10), unique=True, index=True)
     clicks: Mapped[int] = mapped_column(server_default=text('0'))
     # custom_domain_name: Mapped[str |  None]
@@ -42,14 +48,11 @@ class UrlClicks(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     url_id: Mapped[int] = mapped_column(ForeignKey('urls.id', ondelete='cascade'))
     short_code: Mapped[str]
-    referer: Mapped[str]
+    referer: Mapped[str | None]
     visitor_id: Mapped[str]
     os_name: Mapped[str]
     browser_name: Mapped[str]
     ip_address: Mapped[str]
-    user_agent: Mapped[str]
-    device_type: Mapped[str]
-    os: Mapped[str]
-    os_version: Mapped[str]
-    country: Mapped[str]
+    is_new_visitor: Mapped[bool]
+    #os: Mapped[str]
     clicked_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
