@@ -7,41 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import src.utils as utils
 from src.db import redis_client
-from src.models import UrlClicks, User, Urls
+from src.models import UrlClicks, Urls
 from src.schemas import UrlClicks as Clicks
 
-# User Related functions
-
-
-async def create_user(
-    email: str, hashed_password: str, session: AsyncSession, username: str | None = None
-) -> User:
-    new_user = User(email=email, password=hashed_password, username=username)
-    session.add(new_user)
-    await session.commit()
-    return new_user
-
-
-async def get_user_by_email(email: str, session: AsyncSession):
-    query = select(User).where(User.email == email)
-    result = await session.execute(query)
-    return result.scalar()
-
-
-async def get_users(session: AsyncSession):
-    query = select(User).options(selectinload(User.urls))
-    result = await session.scalars(query)
-    return result.all()
-
-
-async def update_user(user_id: int, session: AsyncSession):
-    query = update(User).where(User.id == user_id)
-    result = await session.execute(query)
-
-
-async def delete_user(email: str, session: AsyncSession):
-    query = delete(User).where(User.email == email)
-    result = await session.execute(query)
 
 
 async def insert_into_analytics(
@@ -70,15 +38,9 @@ async def get_url_object(short_code: str, session: AsyncSession) -> Any | None:
     return json.loads(cached_url)    # Cache Hit
 
 
-# async def get_clicks(user_id: int, user: User):
 
-#     update(Urls).values(Urls.clicks)
-
-# Url Related functions
-
-
-async def create_short_url(url: str, user_id: int, session: AsyncSession) -> Urls:
-    new_url = Urls(original_url=url, user_id=user_id)
+async def create_short_url(url: str, session: AsyncSession) -> Urls:
+    new_url = Urls(original_url=url)
     session.add(new_url)
     await session.flush()
     base62_code = utils.base10_to_base62(new_url.id)
@@ -86,14 +48,6 @@ async def create_short_url(url: str, user_id: int, session: AsyncSession) -> Url
     return new_url
     # return base62_code
 
-
-async def get_user_url(user_id: int, short_code: str, session: AsyncSession):
-
-    query = (
-        select(Urls).where(Urls.user_id == user_id).where(Urls.short_code == short_code)
-    )
-    result = await session.scalar(query)
-    return result
 
 
 async def get_url_by_short_code(short_code: str, session: AsyncSession) -> Urls | None:
@@ -104,28 +58,20 @@ async def get_url_by_short_code(short_code: str, session: AsyncSession) -> Urls 
 
 
 async def get_original_url(
-    user_id: int, original_url: str, session: AsyncSession
+    original_url: str, session: AsyncSession
 ) -> str | None:
 
     query = (
         select(Urls.original_url)
-        .where(Urls.user_id == user_id)
         .where(Urls.original_url == original_url)
     )
     result = await session.execute(query)
     return result.scalar()
 
 
-async def get_all_urls(user_id: int, session: AsyncSession):
-    query = select(Urls).where(Urls.user_id == user_id)
-    result = await session.scalars(query)
-    return result.all()
-
-
-async def delete_url(user_id: int, short_code: str, session: AsyncSession):
+async def delete_url(short_code: str, session: AsyncSession):
     query = (
         delete(Urls)
-        .where(Urls.user_id == user_id)
         .where(Urls.short_code == short_code)
         .returning(Urls.id)
     )
